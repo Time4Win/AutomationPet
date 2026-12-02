@@ -2,7 +2,7 @@ Feature: Show case
   As a user of Automation Exercise platform
   I want to be able to register, manage products in cart, and query APIs
 
-@UI @Smoke
+@UI @CreateAccount
 Scenario: User registers successfully with valid details
 	When I click on Signup/Login link
 	Then I'm navigated to 'login' page

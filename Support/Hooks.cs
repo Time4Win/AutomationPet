@@ -1,4 +1,6 @@
-﻿using Microsoft.Playwright;
+﻿using AutomationExercise.Common.Api;
+using AutomationExercise.Common.Configuration;
+using Microsoft.Playwright;
 using Reqnroll.BoDi;
 
 namespace AutomationExercise.Tests.Support;
@@ -13,7 +15,9 @@ public class Hooks
     private IBrowserContext _browserContext;
     private IPage _page;
 
-    public Hooks(ScenarioContext scenarioContext, IObjectContainer container)
+    private static readonly TestSettings _settings = ConfigProvider.Current;
+
+    public Hooks(IObjectContainer container)
     {
         _container = container;
     }
@@ -28,8 +32,9 @@ public class Hooks
         // Launch Chromium instance
         _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
         {
-            Headless = false,
-            SlowMo = 50       // Slows down operations for easier debugging
+            Headless = _settings.Playwright.Headless,
+            SlowMo = 50, // Slows down operations for easier debugging
+           
         });
     }
 
@@ -37,7 +42,8 @@ public class Hooks
     public async Task BeforeScenario()
     {
         _browserContext = await _browser.NewContextAsync();
-
+        _browserContext.SetDefaultTimeout(_settings.Playwright.DefaultTimeoutMs);
+        
         _page = await _browserContext.NewPageAsync();
         _container.RegisterInstanceAs(_page);
 
@@ -46,12 +52,22 @@ public class Hooks
 
     private async Task OpenAutomationExerciseWebSite()
     {
-        await _page.GotoAsync("https://automationexercise.com/");
+        await _page.GotoAsync(_settings.Environment.BaseUrl);
         
         var consentButton = _page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Consent" });
         if (await consentButton.CountAsync() > 0 && await consentButton.IsVisibleAsync())
         {
             await consentButton.ClickAsync();
+        }
+    }
+
+    [AfterScenario("CreateAccount")]
+    public async Task DeleteContextAccount(ScenarioContext scenarioContext)
+    {
+        if (scenarioContext.TryGetValue<string>("email", out var email)
+            && scenarioContext.TryGetValue<string>("password", out var password))
+        {
+            await AccountEndpoint.EnsureAccountDeleteAsync(email, password);
         }
     }
 

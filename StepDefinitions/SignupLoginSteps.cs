@@ -15,13 +15,16 @@ namespace AutomationExercise.Tests.StepDefinitions
         private readonly RegistrationContext _context;
         private readonly Faker _faker;
 
-        public SignupLoginSteps(IPage page, LoginPage loginPage, SignupPage signupPage, RegistrationContext context)
+        public ScenarioContext _scenarioContext;
+
+        public SignupLoginSteps(IPage page, LoginPage loginPage, SignupPage signupPage, RegistrationContext context, ScenarioContext scenarioContext)
         {
             _page = page;
             _loginPage = loginPage;
             _signupPage = signupPage;
             _context = context;
             _faker = new Faker();
+            _scenarioContext = scenarioContext;
         }
 
         [Then(@"I'm navigated to '(.*)' page")]
@@ -106,6 +109,9 @@ namespace AutomationExercise.Tests.StepDefinitions
         public async Task WhenIClickCreateAccount()
         {
             await _signupPage.CreateAccountButton.ClickAsync();
+            
+            _scenarioContext.Add("email", _context.Email);
+            _scenarioContext.Add("password", _context.Password);
         }
 
         [Then(@"I should see the '(.*)' confirmation message")]
